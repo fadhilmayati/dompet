@@ -34,14 +34,14 @@ def _resolve_codex_cmd() -> List[str]:
         if candidate.exists():
             return [str(candidate)]
 
-    if shutil.which("codex"):
-        return ["codex"]
+    if shutil.which("dompet"):
+        return ["dompet"]
 
     raise FileNotFoundError(
-        "Codex CLI not found. Build it first, e.g.\n"
-        "  cargo build -p codex-cli --release\n"
+        "Dompet CLI not found. Build it first, e.g.\n"
+        "  cargo build -p dompet-cli --release\n"
         "or for debug:\n"
-        "  cargo build -p codex-cli\n"
+        "  cargo build -p dompet-cli\n"
     )
 
 CODEX_CMD = _resolve_codex_cmd()

@@ -1,140 +1,57 @@
-<p align="center"><code>npm i -g @openai/codex</code><br />or <code>brew install --cask codex</code></p>
+# Dompet CLI
 
-<p align="center"><strong>Codex CLI</strong> is a coding agent from OpenAI that runs locally on your computer.
-</br>
-</br>If you want Codex in your code editor (VS Code, Cursor, Windsurf), <a href="https://developers.openai.com/codex/ide">install in your IDE</a>
-</br>If you are looking for the <em>cloud-based agent</em> from OpenAI, <strong>Codex Web</strong>, go to <a href="https://chatgpt.com/codex">chatgpt.com/codex</a></p>
+Dompet is a Malaysian personal finance agent that runs locally. It focuses on giving actionable guidance, quick calculations, and routing your questions to a local LLM (such as Ollama) with the system prompt:
 
-<p align="center">
-  <img src="./.github/codex-cli-splash.png" alt="Codex CLI splash" width="80%" />
-  </p>
+> you are dompet, a malaysian finance advisor
 
----
+Bank statements (PDF or CSV) can be stored anywhere in your repo; point Dompet to them via configuration overrides when needed.
+
+### Data handling and memory
+
+Dompet does not automatically ingest or memorize any numbers from your statements. The `statement_dir` configuration is only passed to the model as context; it is not parsed or persisted by the CLI. If you want Dompet to remember a base salary or other figures, you will need to provide them in each command (for now) or extend the finance tooling to read and summarize your files.
 
 ## Quickstart
 
-### Installing and running Codex CLI
-
-Install globally with your preferred package manager. If you use npm:
+Install the CLI globally:
 
 ```shell
-npm install -g @openai/codex
+npm install -g dompet
 ```
 
-Alternatively, if you use Homebrew:
+Then run:
 
 ```shell
-brew install --cask codex
+dompet tools
 ```
 
-Then simply run `codex` to get started:
+The tools view shows available calculators and confirms your configuration. Use `-c key=value` overrides to adjust defaults (for example, `-c statement_dir="./statements"`).
+
+### Core commands
+
+- `dompet advice "How should I allocate my bonus?"` – forwards your query to the configured local model for reasoning with the Dompet system prompt.
+- `dompet calculate epf --income 6500 --voluntary 200` – estimates monthly EPF contributions including optional voluntary top-ups.
+- `dompet calculate loan --amount 450000 --rate 3.9 --years 30` – previews an amortized repayment schedule.
+- `dompet calculate investment --principal 10000 --monthly 500 --rate 5 --years 10` – projects long-term savings with compounding.
+- `dompet calculate tax --income 90000 --deductions 12000` – provides a rough Malaysian tax estimate with relief reminders.
+
+All commands accept `--model <name>` on `advice` to pick a specific local LLM. By default, Dompet targets `ollama:llama3` and gracefully degrades with a textual hint if the model is unavailable.
+
+### Finance tooling placeholders
+
+Dompet ships with stubs for richer integrations:
+
+- **EPF calculator** – break down employee/employer shares and voluntary contributions.
+- **Investment/loan calculator** – compare interest scenarios and amortization.
+- **Tax estimator and rebates** – surface chargeable income, reliefs, and rebate reminders.
+
+These placeholders are ready to be wired to more advanced datasets or APIs without changing the CLI surface.
+
+### Completions
+
+Generate shell completions with:
 
 ```shell
-codex
+dompet completion --shell bash > /usr/local/share/bash-completion/completions/dompet
 ```
 
-If you're running into upgrade issues with Homebrew, see the [FAQ entry on brew upgrade codex](./docs/faq.md#brew-upgrade-codex-isnt-upgrading-me).
-
-<details>
-<summary>You can also go to the <a href="https://github.com/openai/codex/releases/latest">latest GitHub Release</a> and download the appropriate binary for your platform.</summary>
-
-Each GitHub Release contains many executables, but in practice, you likely want one of these:
-
-- macOS
-  - Apple Silicon/arm64: `codex-aarch64-apple-darwin.tar.gz`
-  - x86_64 (older Mac hardware): `codex-x86_64-apple-darwin.tar.gz`
-- Linux
-  - x86_64: `codex-x86_64-unknown-linux-musl.tar.gz`
-  - arm64: `codex-aarch64-unknown-linux-musl.tar.gz`
-
-Each archive contains a single entry with the platform baked into the name (e.g., `codex-x86_64-unknown-linux-musl`), so you likely want to rename it to `codex` after extracting it.
-
-</details>
-
-### Using Codex with your ChatGPT plan
-
-<p align="center">
-  <img src="./.github/codex-cli-login.png" alt="Codex CLI login" width="80%" />
-  </p>
-
-Run `codex` and select **Sign in with ChatGPT**. We recommend signing into your ChatGPT account to use Codex as part of your Plus, Pro, Team, Edu, or Enterprise plan. [Learn more about what's included in your ChatGPT plan](https://help.openai.com/en/articles/11369540-codex-in-chatgpt).
-
-You can also use Codex with an API key, but this requires [additional setup](./docs/authentication.md#usage-based-billing-alternative-use-an-openai-api-key). If you previously used an API key for usage-based billing, see the [migration steps](./docs/authentication.md#migrating-from-usage-based-billing-api-key). If you're having trouble with login, please comment on [this issue](https://github.com/openai/codex/issues/1243).
-
-### Model Context Protocol (MCP)
-
-Codex can access MCP servers. To configure them, refer to the [config docs](./docs/config.md#mcp_servers).
-
-### Configuration
-
-Codex CLI supports a rich set of configuration options, with preferences stored in `~/.codex/config.toml`. For full configuration options, see [Configuration](./docs/config.md).
-
-### Execpolicy Quickstart
-
-Codex can enforce your own rules-based execution policy before it runs shell commands.
-
-1. Create a policy directory: `mkdir -p ~/.codex/policy`.
-2. Create one or more `.codexpolicy` files in that folder. Codex automatically loads every `.codexpolicy` file in there on startup.
-3. Write `prefix_rule` entries to describe the commands you want to allow, prompt, or block:
-
-```starlark
-prefix_rule(
-    pattern = ["git", ["push", "fetch"]],
-    decision = "prompt",  # allow | prompt | forbidden
-    match = [["git", "push", "origin", "main"]],  # examples that must match
-    not_match = [["git", "status"]],              # examples that must not match
-)
-```
-
-- `pattern` is a list of shell tokens, evaluated from left to right; wrap tokens in a nested list to express alternatives (e.g., match both `push` and `fetch`).
-- `decision` sets the severity; Codex picks the strictest decision when multiple rules match (forbidden > prompt > allow).
-- `match` and `not_match` act as (optional) unit tests. Codex validates them when it loads your policy, so you get feedback if an example has unexpected behavior.
-
-In this example rule, if Codex wants to run commands with the prefix `git push` or `git fetch`, it will first ask for user approval.
-
-Use [`execpolicy2` CLI](./codex-rs/execpolicy2/README.md) to preview decisions for policy files:
-
-```shell
-cargo run -p codex-execpolicy2 -- check --policy ~/.codex/policy/default.codexpolicy git push origin main
-```
-
-Pass multiple `--policy` flags to test how several files combine. See the [`codex-rs/execpolicy2` README](./codex-rs/execpolicy2/README.md) for a more detailed walkthrough of the available syntax.
-
----
-
-### Docs & FAQ
-
-- [**Getting started**](./docs/getting-started.md)
-  - [CLI usage](./docs/getting-started.md#cli-usage)
-  - [Slash Commands](./docs/slash_commands.md)
-  - [Running with a prompt as input](./docs/getting-started.md#running-with-a-prompt-as-input)
-  - [Example prompts](./docs/getting-started.md#example-prompts)
-  - [Custom prompts](./docs/prompts.md)
-  - [Memory with AGENTS.md](./docs/getting-started.md#memory-with-agentsmd)
-- [**Configuration**](./docs/config.md)
-  - [Example config](./docs/example-config.md)
-- [**Sandbox & approvals**](./docs/sandbox.md)
-- [**Authentication**](./docs/authentication.md)
-  - [Auth methods](./docs/authentication.md#forcing-a-specific-auth-method-advanced)
-  - [Login on a "Headless" machine](./docs/authentication.md#connecting-on-a-headless-machine)
-- **Automating Codex**
-  - [GitHub Action](https://github.com/openai/codex-action)
-  - [TypeScript SDK](./sdk/typescript/README.md)
-  - [Non-interactive mode (`codex exec`)](./docs/exec.md)
-- [**Advanced**](./docs/advanced.md)
-  - [Tracing / verbose logging](./docs/advanced.md#tracing--verbose-logging)
-  - [Model Context Protocol (MCP)](./docs/advanced.md#model-context-protocol-mcp)
-- [**Zero data retention (ZDR)**](./docs/zdr.md)
-- [**Contributing**](./docs/contributing.md)
-- [**Install & build**](./docs/install.md)
-  - [System Requirements](./docs/install.md#system-requirements)
-  - [DotSlash](./docs/install.md#dotslash)
-  - [Build from source](./docs/install.md#build-from-source)
-- [**FAQ**](./docs/faq.md)
-- [**Open source fund**](./docs/open-source-fund.md)
-
----
-
-## License
-
-This repository is licensed under the [Apache-2.0 License](LICENSE).
+Adjust the output path per your shell.

@@ -46,8 +46,8 @@ codex/
 ├── pnpm-workspace.yaml    # Workspace configuration
 ├── .npmrc                 # pnpm configuration
 ├── package.json           # Root dependencies and scripts
-├── codex-cli/             # Main package
-│   └── package.json       # codex-cli specific dependencies
+├── codex-cli/             # Main package (Dompet CLI wrapper)
+│   └── package.json       # dompet CLI specific dependencies
 └── docs/                  # Documentation (future package)
 ```
 

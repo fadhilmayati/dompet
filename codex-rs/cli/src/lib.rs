@@ -1,52 +1,50 @@
-pub mod debug_sandbox;
-mod exit_status;
-pub mod login;
-
-use clap::Parser;
 use codex_common::CliConfigOverrides;
+use serde::{Deserialize, Serialize};
+use toml::Value;
 
-#[derive(Debug, Parser)]
-pub struct SeatbeltCommand {
-    /// Convenience alias for low-friction sandboxed automatic execution (network-disabled sandbox that can write to cwd and TMPDIR)
-    #[arg(long = "full-auto", default_value_t = false)]
-    pub full_auto: bool,
+pub const SYSTEM_PROMPT: &str = "you are dompet, a malaysian finance advisor";
 
-    /// While the command runs, capture macOS sandbox denials via `log stream` and print them after exit
-    #[arg(long = "log-denials", default_value_t = false)]
-    pub log_denials: bool,
-
-    #[clap(skip)]
-    pub config_overrides: CliConfigOverrides,
-
-    /// Full command args to run under seatbelt.
-    #[arg(trailing_var_arg = true)]
-    pub command: Vec<String>,
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DompetConfig {
+    pub system_prompt: String,
+    pub model: String,
+    pub statement_dir: String,
 }
 
-#[derive(Debug, Parser)]
-pub struct LandlockCommand {
-    /// Convenience alias for low-friction sandboxed automatic execution (network-disabled sandbox that can write to cwd and TMPDIR)
-    #[arg(long = "full-auto", default_value_t = false)]
-    pub full_auto: bool,
-
-    #[clap(skip)]
-    pub config_overrides: CliConfigOverrides,
-
-    /// Full command args to run under landlock.
-    #[arg(trailing_var_arg = true)]
-    pub command: Vec<String>,
+impl Default for DompetConfig {
+    fn default() -> Self {
+        Self {
+            system_prompt: SYSTEM_PROMPT.to_string(),
+            model: "ollama:llama3".to_string(),
+            statement_dir: "~/.dompet/statements".to_string(),
+        }
+    }
 }
 
-#[derive(Debug, Parser)]
-pub struct WindowsCommand {
-    /// Convenience alias for low-friction sandboxed automatic execution (network-disabled sandbox that can write to cwd and TMPDIR)
-    #[arg(long = "full-auto", default_value_t = false)]
-    pub full_auto: bool,
+pub fn load_config(overrides: &CliConfigOverrides) -> anyhow::Result<DompetConfig> {
+    let raw = toml::to_string(&DompetConfig::default())?;
+    let mut value: Value = raw.parse()?;
+    overrides
+        .apply_on_value(&mut value)
+        .map_err(anyhow::Error::msg)?;
+    let parsed: DompetConfig = value.try_into()?;
+    Ok(parsed)
+}
 
-    #[clap(skip)]
-    pub config_overrides: CliConfigOverrides,
+#[derive(Debug, Clone)]
+pub struct FinanceToolingOverview {
+    pub epf_calculator: String,
+    pub investment_and_loan: String,
+    pub tax_estimator: String,
+}
 
-    /// Full command args to run under Windows restricted token sandbox.
-    #[arg(trailing_var_arg = true)]
-    pub command: Vec<String>,
+pub fn finance_tools_overview() -> FinanceToolingOverview {
+    FinanceToolingOverview {
+        epf_calculator:
+            "Compute employer/employee EPF splits and voluntary top-ups for Malaysian contributors.".to_string(),
+        investment_and_loan:
+            "Plan recurring investments, compare fixed deposits, and simulate amortized loan schedules.".to_string(),
+        tax_estimator:
+            "Estimate YA tax bands, common reliefs, and possible rebates based on residency.".to_string(),
+    }
 }
