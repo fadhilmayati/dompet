@@ -42,9 +42,9 @@ ENV PATH=$PATH:/usr/local/share/npm-global/bin
 COPY dist/codex.tgz codex.tgz
 RUN npm install -g codex.tgz \
   && npm cache clean --force \
-  && rm -rf /usr/local/share/npm-global/lib/node_modules/codex-cli/node_modules/.cache \
-  && rm -rf /usr/local/share/npm-global/lib/node_modules/codex-cli/tests \
-  && rm -rf /usr/local/share/npm-global/lib/node_modules/codex-cli/docs
+  && rm -rf /usr/local/share/npm-global/lib/node_modules/dompet/node_modules/.cache \
+  && rm -rf /usr/local/share/npm-global/lib/node_modules/dompet/tests \
+  && rm -rf /usr/local/share/npm-global/lib/node_modules/dompet/docs
 
 # Inside the container we consider the environment already sufficiently locked
 # down, therefore instruct Codex CLI to allow running without sandboxing.
